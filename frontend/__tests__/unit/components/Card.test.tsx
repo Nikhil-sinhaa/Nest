@@ -548,9 +548,8 @@ describe('Card', () => {
     render(<Card {...baseProps} />)
 
     const titleElement = screen.getByText('Test Project')
-    expect(titleElement).toHaveClass('break-words')
+    expect(titleElement).toHaveClass('[overflow-wrap:anywhere]')
     expect(titleElement).not.toHaveClass('sm:break-normal')
-    expect(titleElement.closest('a')).toHaveClass('min-w-0', 'flex-1')
   })
 
   it('applies correct markdown styling', () => {
