@@ -9,7 +9,8 @@ from apps.github.api.internal.nodes.release import ReleaseNode
 from apps.owasp.models.snapshot import Snapshot
 from apps.owasp.models.snapshot_subscription import SnapshotSubscription
 
-ENTITY_ITEMS_LIMIT = 6
+# One more than the frontend displays, so it knows if there are more to load.
+ENTITY_ITEMS_LIMIT = 7
 
 
 @strawberry.type

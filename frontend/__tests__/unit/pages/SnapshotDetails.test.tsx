@@ -5,6 +5,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { render } from 'wrappers/testUtil'
 import SnapshotDetailsPage from 'app/community/snapshots/[id]/page'
 import { GET_SUBSCRIPTION_BY_TOKEN } from 'server/queries/subscriptionQueries'
+import { GetSnapshotDetailsDocument } from 'types/__generated__/snapshotQueries.generated'
 
 jest.mock('@apollo/client/react', () => ({
   useQuery: jest.fn(),
@@ -979,7 +980,41 @@ describe('SnapshotDetailsPage', () => {
     })
   })
 
-  test('PR Show more paginates locally when data already loaded and hasMorePRs is false', async () => {
+  test.each([
+    ['Pull Requests', 'pullRequests'],
+    ['Issues', 'issues'],
+  ] as const)('does not render Show more when there are exactly 6 %s', async (section, field) => {
+    ;(useQuery as unknown as jest.Mock).mockReturnValue({
+      data: {
+        snapshot: {
+          ...mockSnapshotDetailsData.snapshot,
+          [field]: mockSnapshotDetailsData.snapshot[field].slice(0, 6),
+        },
+      },
+      loading: false,
+      error: null,
+    })
+
+    render(<SnapshotDetailsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText(section)).toBeInTheDocument()
+    })
+    expect(findButtonInSection('Show more', section)).toBeUndefined()
+  })
+
+  test('requests one more pull request and issue than displayed', () => {
+    render(<SnapshotDetailsPage />)
+
+    expect(useQuery).toHaveBeenCalledWith(
+      GetSnapshotDetailsDocument,
+      expect.objectContaining({
+        variables: expect.objectContaining({ prLimit: 7, issueLimit: 7 }),
+      })
+    )
+  })
+
+  test('PR Show more reveals the extra loaded item when the server has no more', async () => {
     const mockFetchMorePRs = jest.fn().mockResolvedValue({
       data: {
         snapshot: {
@@ -1003,20 +1038,13 @@ describe('SnapshotDetailsPage', () => {
       expect(mockFetchMorePRs).toHaveBeenCalled()
     })
 
-    const prShowMore2 = await waitFor(() => {
-      const btn = findButtonInSection('Show more', 'Pull Requests')
-      expect(btn).toBeDefined()
-      return btn
-    })
-    if (prShowMore2) fireEvent.click(prShowMore2)
-
     await waitFor(() => {
       expect(screen.getByText('PR Seven')).toBeInTheDocument()
     })
     expect(mockFetchMorePRs).toHaveBeenCalledTimes(1)
   })
 
-  test('Issue Show more paginates locally when data already loaded and hasMoreIssues is false', async () => {
+  test('Issue Show more reveals the extra loaded item when the server has no more', async () => {
     const mockFetchMoreIssues = jest.fn().mockResolvedValue({
       data: {
         snapshot: {
@@ -1041,13 +1069,6 @@ describe('SnapshotDetailsPage', () => {
     await waitFor(() => {
       expect(mockFetchMoreIssues).toHaveBeenCalled()
     })
-
-    const issueShowMore2 = await waitFor(() => {
-      const btn = findButtonInSection('Show more', 'Issues')
-      expect(btn).toBeDefined()
-      return btn
-    })
-    if (issueShowMore2) fireEvent.click(issueShowMore2)
 
     await waitFor(() => {
       expect(screen.getByText('Issue Seven')).toBeInTheDocument()

@@ -223,7 +223,7 @@ describe('SnapshotEntitySection', () => {
     render(
       <SnapshotEntitySection
         {...defaultProps}
-        initialPRs={mockPRs.slice(0, 6)}
+        initialPRs={mockPRs}
         initialIssues={[]}
         releases={[]}
       />
@@ -243,7 +243,7 @@ describe('SnapshotEntitySection', () => {
       variables: {
         key: '2024-12',
         limit: 6,
-        offset: 6,
+        offset: 7,
         repositoryNames: ['nest'],
       },
     })
@@ -280,7 +280,7 @@ describe('SnapshotEntitySection', () => {
       <SnapshotEntitySection
         {...defaultProps}
         initialPRs={[]}
-        initialIssues={mockIssues.slice(0, 6)}
+        initialIssues={mockIssues}
         releases={[]}
       />
     )
@@ -309,7 +309,7 @@ describe('SnapshotEntitySection', () => {
     render(
       <SnapshotEntitySection
         {...defaultProps}
-        initialPRs={mockPRs.slice(0, 6)}
+        initialPRs={mockPRs}
         initialIssues={[]}
         releases={[]}
       />
@@ -354,7 +354,7 @@ describe('SnapshotEntitySection', () => {
       <SnapshotEntitySection
         {...defaultProps}
         initialPRs={[]}
-        initialIssues={mockIssues.slice(0, 6)}
+        initialIssues={mockIssues}
         releases={[]}
       />
     )
@@ -494,6 +494,37 @@ describe('SnapshotEntitySection', () => {
     expect(screen.queryByText('Show more')).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['PRs', { initialPRs: mockPRs.slice(0, 6), initialIssues: [] }],
+    ['issues', { initialPRs: [], initialIssues: mockIssues.slice(0, 6) }],
+  ])('does not render Show more when there are exactly 6 %s', (_, props) => {
+    render(<SnapshotEntitySection {...defaultProps} {...props} releases={[]} />)
+
+    expect(screen.queryByText('Show more')).not.toBeInTheDocument()
+  })
+
+  it('hides Show more once an exact multiple of the page size is displayed', async () => {
+    const lastPRs = Array.from({ length: 5 }, (_, i) => ({
+      ...mockPRs[0],
+      id: `pr-last-${i}`,
+      title: `Last PR ${i}`,
+    }))
+    const mockFetchPRs = jest.fn().mockResolvedValue({
+      data: { snapshot: { pullRequests: lastPRs } },
+    })
+    ;(useLazyQuery as unknown as jest.Mock).mockReturnValue([mockFetchPRs])
+
+    render(<SnapshotEntitySection {...defaultProps} initialIssues={[]} releases={[]} />)
+    fireEvent.click(screen.getByText('Show more'))
+
+    await waitFor(() => {
+      expect(screen.getByText('Last PR 4')).toBeInTheDocument()
+    })
+    expect(screen.getByText('PR 6')).toBeInTheDocument()
+    expect(screen.queryByText('Show more')).not.toBeInTheDocument()
+    expect(mockFetchPRs).toHaveBeenCalledTimes(1)
+  })
+
   it('sets hasMorePRs to false when server returns fewer than PR_LIMIT', async () => {
     const singlePR = {
       id: 'pr-extra',
@@ -514,7 +545,7 @@ describe('SnapshotEntitySection', () => {
     render(
       <SnapshotEntitySection
         {...defaultProps}
-        initialPRs={mockPRs.slice(0, 6)}
+        initialPRs={mockPRs}
         initialIssues={[]}
         releases={[]}
       />
@@ -544,7 +575,7 @@ describe('SnapshotEntitySection', () => {
       <SnapshotEntitySection
         {...defaultProps}
         initialPRs={[]}
-        initialIssues={mockIssues.slice(0, 6)}
+        initialIssues={mockIssues}
         releases={[]}
       />
     )
@@ -571,7 +602,7 @@ describe('SnapshotEntitySection', () => {
     render(
       <SnapshotEntitySection
         {...defaultProps}
-        initialPRs={mockPRs.slice(0, 6)}
+        initialPRs={mockPRs}
         initialIssues={[]}
         releases={[]}
       />
@@ -588,9 +619,8 @@ describe('SnapshotEntitySection', () => {
       expect(screen.queryByText('Show more')).not.toBeInTheDocument()
     })
     expect(screen.queryByText('Loading...')).not.toBeInTheDocument()
-    expect(screen.queryByText('Show less')).not.toBeInTheDocument()
     expect(screen.getByText('PR 0')).toBeInTheDocument()
-    expect(screen.getByText('PR 5')).toBeInTheDocument()
+    expect(screen.getByText('PR 6')).toBeInTheDocument()
     expect(addToast).not.toHaveBeenCalled()
   })
 
@@ -609,7 +639,7 @@ describe('SnapshotEntitySection', () => {
       <SnapshotEntitySection
         {...defaultProps}
         initialPRs={[]}
-        initialIssues={mockIssues.slice(0, 6)}
+        initialIssues={mockIssues}
         releases={[]}
       />
     )
@@ -625,9 +655,8 @@ describe('SnapshotEntitySection', () => {
       expect(screen.queryByText('Show more')).not.toBeInTheDocument()
     })
     expect(screen.queryByText('Loading...')).not.toBeInTheDocument()
-    expect(screen.queryByText('Show less')).not.toBeInTheDocument()
     expect(screen.getByText('Issue 0')).toBeInTheDocument()
-    expect(screen.getByText('Issue 5')).toBeInTheDocument()
+    expect(screen.getByText('Issue 6')).toBeInTheDocument()
     expect(addToast).not.toHaveBeenCalled()
   })
 

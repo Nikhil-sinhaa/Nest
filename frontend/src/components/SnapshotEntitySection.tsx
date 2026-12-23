@@ -39,23 +39,23 @@ const SnapshotEntitySection = ({
 }: SnapshotEntitySectionProps) => {
   const [entityPRs, setEntityPRs] = useState<PullRequest[]>(initialPRs)
   const [prVisibleCount, setPrVisibleCount] = useState(PR_LIMIT)
-  const [hasMorePRs, setHasMorePRs] = useState(initialPRs.length >= PR_LIMIT)
+  const [hasMorePRs, setHasMorePRs] = useState(initialPRs.length > PR_LIMIT)
   const [isFetchingMorePRs, setIsFetchingMorePRs] = useState(false)
   const [entityIssues, setEntityIssues] = useState<Issue[]>(initialIssues)
   const [issueVisibleCount, setIssueVisibleCount] = useState(ISSUE_LIMIT)
-  const [hasMoreIssues, setHasMoreIssues] = useState(initialIssues.length >= ISSUE_LIMIT)
+  const [hasMoreIssues, setHasMoreIssues] = useState(initialIssues.length > ISSUE_LIMIT)
   const [isFetchingMoreIssues, setIsFetchingMoreIssues] = useState(false)
 
   useEffect(() => {
     setEntityPRs(initialPRs)
     setPrVisibleCount(PR_LIMIT)
-    setHasMorePRs(initialPRs.length >= PR_LIMIT)
+    setHasMorePRs(initialPRs.length > PR_LIMIT)
   }, [initialPRs])
 
   useEffect(() => {
     setEntityIssues(initialIssues)
     setIssueVisibleCount(ISSUE_LIMIT)
-    setHasMoreIssues(initialIssues.length >= ISSUE_LIMIT)
+    setHasMoreIssues(initialIssues.length > ISSUE_LIMIT)
   }, [initialIssues])
   const [showAllReleases, setShowAllReleases] = useState(false)
 
@@ -69,11 +69,10 @@ const SnapshotEntitySection = ({
 
   const handleShowMorePRs = () => {
     if (isFetchingMorePRs) return
-    if (entityPRs.length > prVisibleCount) {
+    if (!hasMorePRs || entityPRs.length > prVisibleCount + PR_LIMIT) {
       setPrVisibleCount((prev) => Math.min(entityPRs.length, prev + PR_LIMIT))
       return
     }
-    if (!hasMorePRs) return
     setIsFetchingMorePRs(true)
     fetchEntityPRs({
       variables: {
@@ -86,10 +85,8 @@ const SnapshotEntitySection = ({
       .then(({ data }) => {
         const newPRs = (data?.snapshot?.pullRequests || []) as PullRequest[]
         if (newPRs.length < PR_LIMIT) setHasMorePRs(false)
-        if (newPRs.length > 0) {
-          setEntityPRs((prev) => [...prev, ...newPRs])
-          setPrVisibleCount((prev) => prev + newPRs.length)
-        }
+        setEntityPRs((prev) => [...prev, ...newPRs])
+        setPrVisibleCount((prev) => Math.min(entityPRs.length + newPRs.length, prev + PR_LIMIT))
       })
       .catch((err) => handleAppError(err))
       .finally(() => setIsFetchingMorePRs(false))
@@ -97,11 +94,10 @@ const SnapshotEntitySection = ({
 
   const handleShowMoreIssues = () => {
     if (isFetchingMoreIssues) return
-    if (entityIssues.length > issueVisibleCount) {
+    if (!hasMoreIssues || entityIssues.length > issueVisibleCount + ISSUE_LIMIT) {
       setIssueVisibleCount((prev) => Math.min(entityIssues.length, prev + ISSUE_LIMIT))
       return
     }
-    if (!hasMoreIssues) return
     setIsFetchingMoreIssues(true)
     fetchEntityIssues({
       variables: {
@@ -114,10 +110,10 @@ const SnapshotEntitySection = ({
       .then(({ data }) => {
         const newIssues = (data?.snapshot?.issues || []) as Issue[]
         if (newIssues.length < ISSUE_LIMIT) setHasMoreIssues(false)
-        if (newIssues.length > 0) {
-          setEntityIssues((prev) => [...prev, ...newIssues])
-          setIssueVisibleCount((prev) => prev + newIssues.length)
-        }
+        setEntityIssues((prev) => [...prev, ...newIssues])
+        setIssueVisibleCount((prev) =>
+          Math.min(entityIssues.length + newIssues.length, prev + ISSUE_LIMIT)
+        )
       })
       .catch((err) => handleAppError(err))
       .finally(() => setIsFetchingMoreIssues(false))
@@ -152,7 +148,7 @@ const SnapshotEntitySection = ({
           <PaginationButtons
             onShowMore={handleShowMoreIssues}
             onShowLess={() => setIssueVisibleCount(ISSUE_LIMIT)}
-            showMore={hasMoreIssues || entityIssues.length > issueVisibleCount}
+            showMore={entityIssues.length > issueVisibleCount}
             showLess={
               !isFetchingMoreIssues &&
               issueVisibleCount > ISSUE_LIMIT &&
@@ -174,7 +170,7 @@ const SnapshotEntitySection = ({
           <PaginationButtons
             onShowMore={handleShowMorePRs}
             onShowLess={() => setPrVisibleCount(PR_LIMIT)}
-            showMore={hasMorePRs || entityPRs.length > prVisibleCount}
+            showMore={entityPRs.length > prVisibleCount}
             showLess={
               !isFetchingMorePRs && prVisibleCount > PR_LIMIT && entityPRs.length > PR_LIMIT
             }

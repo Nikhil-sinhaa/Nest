@@ -51,6 +51,9 @@ import { ReleasesSection } from 'components/SnapshotReleaseSection'
 
 const PR_LIMIT = 6
 const ISSUE_LIMIT = 6
+// Load one more item than displayed to know if there are more.
+const INITIAL_PR_LIMIT = PR_LIMIT + 1
+const INITIAL_ISSUE_LIMIT = ISSUE_LIMIT + 1
 const CHAPTERS_INITIAL = 5
 const EVENTS_INITIAL = 5
 const PROJECTS_INITIAL = 5
@@ -103,9 +106,9 @@ const SnapshotDetailsPage: React.FC = () => {
   } = useQuery(GetSnapshotDetailsDocument, {
     variables: {
       key: snapshotKey,
-      prLimit: PR_LIMIT,
+      prLimit: INITIAL_PR_LIMIT,
       prOffset: 0,
-      issueLimit: ISSUE_LIMIT,
+      issueLimit: INITIAL_ISSUE_LIMIT,
       issueOffset: 0,
     },
     fetchPolicy: 'cache-and-network',
@@ -129,9 +132,9 @@ const SnapshotDetailsPage: React.FC = () => {
     setShowAllProjects(false)
     setShowAllPosts(false)
     setPrVisibleCount(PR_LIMIT)
-    setHasMorePRs((snapshot?.pullRequests?.length ?? 0) >= PR_LIMIT)
+    setHasMorePRs((snapshot?.pullRequests?.length ?? 0) > PR_LIMIT)
     setIssueVisibleCount(ISSUE_LIMIT)
-    setHasMoreIssues((snapshot?.issues?.length ?? 0) >= ISSUE_LIMIT)
+    setHasMoreIssues((snapshot?.issues?.length ?? 0) > ISSUE_LIMIT)
     // Reset pagination when snapshot key changes (not on array updates)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot?.key])
@@ -368,7 +371,7 @@ const SnapshotDetailsPage: React.FC = () => {
             onShowMore={() => {
               if (isFetchingMorePRs) return
               const currentLength = snapshot.pullRequests?.length || 0
-              if (hasMorePRs && currentLength < prVisibleCount + PR_LIMIT) {
+              if (hasMorePRs && currentLength <= prVisibleCount + PR_LIMIT) {
                 setIsFetchingMorePRs(true)
                 fetchMorePRs({
                   variables: {
@@ -386,9 +389,9 @@ const SnapshotDetailsPage: React.FC = () => {
                           query: GetSnapshotDetailsDocument,
                           variables: {
                             key: snapshotKey,
-                            prLimit: PR_LIMIT,
+                            prLimit: INITIAL_PR_LIMIT,
                             prOffset: 0,
-                            issueLimit: ISSUE_LIMIT,
+                            issueLimit: INITIAL_ISSUE_LIMIT,
                             issueOffset: 0,
                           },
                         },
@@ -403,8 +406,10 @@ const SnapshotDetailsPage: React.FC = () => {
                               }
                             : prev
                       )
-                      setPrVisibleCount((prev) => prev + newPRs.length)
                     }
+                    setPrVisibleCount((prev) =>
+                      Math.min(currentLength + newPRs.length, prev + PR_LIMIT)
+                    )
                   })
                   .catch((err) => handleAppError(err))
                   .finally(() => setIsFetchingMorePRs(false))
@@ -413,7 +418,7 @@ const SnapshotDetailsPage: React.FC = () => {
               setPrVisibleCount((prev) => Math.min(snapshot.pullRequests.length, prev + PR_LIMIT))
             }}
             onShowLess={() => setPrVisibleCount(PR_LIMIT)}
-            showMore={hasMorePRs || snapshot.pullRequests.length > prVisibleCount}
+            showMore={snapshot.pullRequests.length > prVisibleCount}
             showLess={
               !isFetchingMorePRs &&
               prVisibleCount > PR_LIMIT &&
@@ -436,7 +441,7 @@ const SnapshotDetailsPage: React.FC = () => {
             onShowMore={() => {
               if (isFetchingMoreIssues) return
               const currentLength = snapshot.issues?.length || 0
-              if (hasMoreIssues && currentLength < issueVisibleCount + ISSUE_LIMIT) {
+              if (hasMoreIssues && currentLength <= issueVisibleCount + ISSUE_LIMIT) {
                 setIsFetchingMoreIssues(true)
                 fetchMoreIssues({
                   variables: {
@@ -454,9 +459,9 @@ const SnapshotDetailsPage: React.FC = () => {
                           query: GetSnapshotDetailsDocument,
                           variables: {
                             key: snapshotKey,
-                            prLimit: PR_LIMIT,
+                            prLimit: INITIAL_PR_LIMIT,
                             prOffset: 0,
-                            issueLimit: ISSUE_LIMIT,
+                            issueLimit: INITIAL_ISSUE_LIMIT,
                             issueOffset: 0,
                           },
                         },
@@ -471,8 +476,10 @@ const SnapshotDetailsPage: React.FC = () => {
                               }
                             : prev
                       )
-                      setIssueVisibleCount((prev) => prev + newIssues.length)
                     }
+                    setIssueVisibleCount((prev) =>
+                      Math.min(currentLength + newIssues.length, prev + ISSUE_LIMIT)
+                    )
                   })
                   .catch((err) => handleAppError(err))
                   .finally(() => setIsFetchingMoreIssues(false))
@@ -481,7 +488,7 @@ const SnapshotDetailsPage: React.FC = () => {
               setIssueVisibleCount((prev) => Math.min(snapshot.issues.length, prev + ISSUE_LIMIT))
             }}
             onShowLess={() => setIssueVisibleCount(ISSUE_LIMIT)}
-            showMore={hasMoreIssues || snapshot.issues.length > issueVisibleCount}
+            showMore={snapshot.issues.length > issueVisibleCount}
             showLess={
               !isFetchingMoreIssues &&
               issueVisibleCount > ISSUE_LIMIT &&
