@@ -1,5 +1,6 @@
 import { useQuery, useApolloClient } from '@apollo/client/react'
 import { screen, waitFor } from '@testing-library/react'
+import { useParams } from 'next/navigation'
 import { render } from 'wrappers/testUtil'
 import BoardCandidatesPage from 'app/board/[year]/candidates/page'
 import {
@@ -73,10 +74,12 @@ const mockBoardData = {
 }
 
 const mockUseQuery = useQuery as unknown as jest.Mock
+const mockUseParams = useParams as jest.Mock
 const mockUseApolloClient = useApolloClient as unknown as jest.Mock
 
 describe('BoardCandidatesPage', () => {
   beforeEach(() => {
+    mockUseParams.mockReturnValue({ year: '2025' })
     mockUseApolloClient.mockReturnValue({
       query: jest.fn().mockResolvedValue({ data: {} }),
     })
@@ -142,6 +145,35 @@ describe('BoardCandidatesPage', () => {
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
         '2025 Board of Directors Candidates'
       )
+    })
+  })
+
+  test.each(['2025abc', '2025.5', '2025e3', '02025', '0x7E9', '2025%20', '202', 'abc'])(
+    'shows not found and skips the query for invalid year %s',
+    (year) => {
+      mockUseParams.mockReturnValue({ year })
+      mockUseQuery.mockImplementation((_document: unknown, options?: { skip?: boolean }) => ({
+        data: options?.skip ? undefined : mockBoardData,
+        loading: false,
+        error: undefined,
+      }))
+
+      render(<BoardCandidatesPage />)
+
+      expect(screen.getByTestId('error-title')).toHaveTextContent('Board not found')
+      expect(mockUseQuery).toHaveBeenCalledWith(
+        GetBoardCandidatesDocument,
+        expect.objectContaining({ skip: true })
+      )
+    }
+  )
+
+  test('queries the board for a four digit year', () => {
+    render(<BoardCandidatesPage />)
+
+    expect(mockUseQuery).toHaveBeenCalledWith(GetBoardCandidatesDocument, {
+      skip: false,
+      variables: { year: 2025 },
     })
   })
 

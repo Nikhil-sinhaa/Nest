@@ -658,7 +658,9 @@ const BoardCandidatesPage = () => {
     error: graphQLRequestError,
     loading,
   } = useQuery(GetBoardCandidatesDocument, {
-    variables: { year: Number.parseInt(year) },
+    // parseInt would accept values like "2025abc" as 2025
+    skip: !/^\d{4}$/.test(year),
+    variables: { year: Number(year) },
   })
 
   // Derive candidates directly from GraphQL data to avoid an extra renders
