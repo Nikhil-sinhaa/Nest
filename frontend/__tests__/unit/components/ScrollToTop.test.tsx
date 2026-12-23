@@ -33,6 +33,27 @@ describe('ScrollToTop component test', () => {
     })
   })
 
+  test('The button should be inert only while hidden', async () => {
+    const { getByLabelText } = render(<ScrollToTop />)
+    const button = getByLabelText(/scroll to top/i)
+
+    expect(button).toHaveAttribute('inert')
+
+    Object.defineProperty(globalThis, 'scrollY', { value: 400, writable: true })
+    globalThis.dispatchEvent(new Event('scroll'))
+
+    await waitFor(() => {
+      expect(button).not.toHaveAttribute('inert')
+    })
+
+    Object.defineProperty(globalThis, 'scrollY', { value: 100, writable: true })
+    globalThis.dispatchEvent(new Event('scroll'))
+
+    await waitFor(() => {
+      expect(button).toHaveAttribute('inert')
+    })
+  })
+
   test('Clicking the button should call globalThis.scrollTo with smooth behavior', async () => {
     const { getByLabelText } = render(<ScrollToTop />)
     const button = getByLabelText(/scroll to top/i)
