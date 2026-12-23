@@ -208,6 +208,9 @@ export default function GlobalSearch() {
       if (event.key === 'Escape') {
         setIsOpen(false)
       } else if (event.key === 'Enter' && highlightedIndex !== null) {
+        // Let a focused button or link in the panel handle Enter itself.
+        const control = (event.target as Element).closest?.('button, a')
+        if (control && panelRef.current?.contains(control)) return
         event.preventDefault()
         const { index, subIndex } = highlightedIndex
         const suggestion = suggestions[index].hits[subIndex]

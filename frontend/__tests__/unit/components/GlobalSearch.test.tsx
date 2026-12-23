@@ -531,6 +531,50 @@ describe('GlobalSearch', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/projects/proj-1')
   })
 
+  test('pressing Enter on the clear button clears the search instead of opening the highlighted suggestion', async () => {
+    ;(fetchAlgoliaData as jest.Mock).mockImplementation((index: string) =>
+      Promise.resolve(
+        index === 'projects'
+          ? { hits: [{ key: 'proj-1', name: 'Project 1' }], totalPages: 1 }
+          : { hits: [], totalPages: 0 }
+      )
+    )
+
+    render(<GlobalSearch />)
+    fireEvent.click(screen.getByLabelText('Open search'))
+
+    const input = screen.getByPlaceholderText('Search the OWASP community...')
+    await userEvent.type(input, 'test')
+    await screen.findByText('Project 1')
+
+    await userEvent.keyboard('{ArrowDown}{Tab}')
+    expect(screen.getByLabelText('Clear search')).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(mockRouter.push).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(input).toHaveValue('')
+  })
+
+  test('pressing Enter in the input opens the highlighted suggestion', async () => {
+    ;(fetchAlgoliaData as jest.Mock).mockImplementation((index: string) =>
+      Promise.resolve(
+        index === 'projects'
+          ? { hits: [{ key: 'proj-1', name: 'Project 1' }], totalPages: 1 }
+          : { hits: [], totalPages: 0 }
+      )
+    )
+
+    render(<GlobalSearch />)
+    fireEvent.click(screen.getByLabelText('Open search'))
+
+    await userEvent.type(screen.getByPlaceholderText('Search the OWASP community...'), 'test')
+    await screen.findByText('Project 1')
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+
+    expect(mockRouter.push).toHaveBeenCalledWith('/projects/proj-1')
+  })
+
   test('focus trap works correctly within the modal', async () => {
     ;(fetchAlgoliaData as jest.Mock).mockImplementation((index: string) => {
       if (index === 'projects') {
